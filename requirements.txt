@@ -1,3 +1,4 @@
+# Python >= 3.9.
 # Core selector (kl_selector.py) needs only these two:
 numpy>=1.24
 pandas>=2.0
@@ -9,3 +10,5 @@ matplotlib>=3.7
 jupyter
 nbclient
 pytest
+
+# The notebook's numbers were produced with the exact versions in requirements-lock.txt.
