@@ -1,0 +1,11 @@
+# Core selector (kl_selector.py) needs only these two:
+numpy>=1.24
+pandas>=2.0
+
+# Notebook verification, benchmarks, plots and tests:
+scipy>=1.11
+scikit-learn>=1.3
+matplotlib>=3.7
+jupyter
+nbclient
+pytest
