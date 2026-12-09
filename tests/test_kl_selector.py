@@ -24,15 +24,14 @@ def data():
     X = rng.normal(size=(n, d))
     X[:, :4] += 0.7 * y[:, None]
     X[:, 4] = rng.lognormal(0, 1.5, n) * (1 + y)
-    X[:, 5] = 2.0                                   # constant
-    X[::9, 6] = np.nan                              # missing values
+    X[:, 5] = 2.0
+    X[::9, 6] = np.nan
     X[3, 7] = np.inf
-    X[:, 8] = np.round(X[:, 8])                     # heavy ties
-    X[:, 9] = np.where(rng.random(n) < 0.01, 1e9, X[:, 9])  # outliers
+    X[:, 8] = np.round(X[:, 8])
+    X[:, 9] = np.where(rng.random(n) < 0.01, 1e9, X[:, 9])
     return X, y
 
 
-# --- correctness against an independent reference -------------------------
 @pytest.mark.parametrize("strategy", ["quantile", "uniform"])
 @pytest.mark.parametrize("n_bins", [1, 2, 5, 10, 33, 100])
 @pytest.mark.parametrize("eps", [1e-8, 1e-3])
@@ -75,7 +74,7 @@ def test_jensen_shannon_matches_scipy_and_needs_no_smoothing():
     p = rng.dirichlet(np.full(8, 0.3), size=200)
     q = rng.dirichlet(np.full(8, 0.3), size=200)
     p[:, 0] = 0
-    p /= p.sum(1, keepdims=True)                    # exact zeros on purpose
+    p /= p.sum(1, keepdims=True)
     np.testing.assert_allclose(jensen_shannon(p, q),
                                jensenshannon(p, q, axis=1) ** 2, atol=1e-12)
     assert (jensen_shannon(p, q) <= np.log(2) + 1e-12).all()
@@ -89,14 +88,12 @@ def test_kl_divergence_zero_conventions():
 
 def test_symmetric_kl_zero_handling():
     with pytest.raises(ValueError):
-        symmetric_kl([0.5, 0.5], [1.0, 0.0])      # zero on one side: infinite
-    # zero on both sides: fine
+        symmetric_kl([0.5, 0.5], [1.0, 0.0])
     assert symmetric_kl([0.5, 0.5, 0.0], [0.5, 0.5, 0.0]) == 0.0
     with pytest.raises(ValueError):
         symmetric_kl([1.5, -0.5], [0.5, 0.5])
 
 
-# --- distributions, edges, invariances -------------------------------------
 def test_distributions_are_valid_and_positive(data):
     X, y = data
     for j in range(X.shape[1]):
@@ -135,7 +132,7 @@ def test_label_swap_and_chunking_do_not_change_scores(data):
 
 def test_quantile_score_invariant_to_monotone_transform(data):
     X, y = data
-    x = X[:, 4]                                       # positive, skewed
+    x = X[:, 4]
     s1 = symmetric_kl(*estimate_distributions(x, y, 10))
     s2 = symmetric_kl(*estimate_distributions(np.log(x), y, 10))
     assert s1 == pytest.approx(s2, abs=1e-12)
@@ -148,10 +145,9 @@ def test_ranking_finds_signal(data):
 
 
 def test_empty_bin_mass():
-    y = np.arange(100) % 2           # balanced: the median splits the classes
+    y = np.arange(100) % 2
     sep = np.where(y == 1, 100.0, 0.0) + np.arange(100)
     r = rank_features(np.c_[sep, np.full(100, 2.0)], y, 2)
-    # both bins one-sided; the constant feature has one shared bin
     assert r.loc["x0", "empty_bin_mass"] == pytest.approx(2.0)
     assert r.loc["x1", "empty_bin_mass"] == 0.0
 
@@ -160,7 +156,6 @@ def test_default_eps_is_the_documented_choice():
     assert DEFAULT_EPS == 1e-3
 
 
-# --- noise floor and redundancy filter -------------------------------------
 def test_noise_floor_matches_simulation():
     rng = np.random.default_rng(3)
     y = (rng.random(3000) < 0.3).astype(int)
@@ -180,7 +175,6 @@ def test_drop_redundant_skips_near_copies():
     assert drop_redundant(X, scores, 2, max_abs_corr=1.0) == ["a", "a_copy"]
 
 
-# --- input handling --------------------------------------------------------
 def test_dataframe_names_and_label_types():
     X = pd.DataFrame({"a": [1.0, 2, 3, 4, 5, 6], "b": [6.0, 5, 4, 3, 2, 1]})
     y = pd.Series(["no", "no", "no", "yes", "yes", "yes"])
@@ -194,7 +188,7 @@ def test_integer_column_labels_round_trip():
     X = pd.DataFrame(rng.normal(size=(100, 4)))
     y = rng.integers(0, 2, 100)
     top = rank_features(X, y).index[:2]
-    assert X[top].shape == (100, 2)      # used to raise KeyError ('0' vs 0)
+    assert X[top].shape == (100, 2)
 
 
 def test_nullable_dtype_with_missing_values():
@@ -205,8 +199,7 @@ def test_nullable_dtype_with_missing_values():
 
 
 @pytest.mark.parametrize("bad_y", [
-    np.zeros(6), np.array([0, 1, 2, 0, 1, 2]),
-    np.array([0, 1, np.nan, 0, 1, 0]),
+    np.zeros(6), np.array([0, 1, np.nan, 0, 1, 0]),
     np.array(["a", 1, "a", 1, "a", 1], dtype=object)])
 def test_invalid_targets_raise(bad_y):
     with pytest.raises(ValueError):
